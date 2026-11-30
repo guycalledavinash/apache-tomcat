@@ -55,8 +55,12 @@ Or set `TOMCAT_WEBAPPS_DIR`:
 TOMCAT_WEBAPPS_DIR=/path/to/apache-tomcat/webapps ./deploy.sh
 ```
 
-The script builds `sample-app/target/sample-app.war`, copies it to
-`webapps/sample-app.war`, and prints the expected URL. By default that URL is:
+The script builds `sample-app/target/sample-app.war`, verifies that it is
+non-empty, and validates the archive with `jar tf` before deployment. It then
+copies the validated WAR to a temporary file in `webapps` and atomically moves
+that file into place as `webapps/sample-app.war`. This prevents failed builds,
+invalid archives, and incomplete copies from overwriting the existing
+deployment. By default the application URL is:
 
 ```
 http://localhost:8080/sample-app/
@@ -81,6 +85,15 @@ To inspect the generated artifact without copying it to Tomcat:
 mvn -f sample-app/pom.xml clean package
 ```
 
+## Test the deployment script
+
+The deployment tests use temporary directories and mock `java`, `mvn`, and
+`jar` commands. They do not require a running Tomcat instance or Maven build:
+
+```bash
+bash tests/test-deploy.sh
+```
+
 ## Troubleshooting
 
 - **`java` or `mvn` not found:** Install a JDK and Maven, then ensure both are
@@ -91,3 +104,4 @@ mvn -f sample-app/pom.xml clean package
   deployment account write access to `webapps`.
 - **Page is not available yet:** Confirm Tomcat is running and inspect its logs
   (usually `$TOMCAT_HOME/logs`) for deployment errors.
+
